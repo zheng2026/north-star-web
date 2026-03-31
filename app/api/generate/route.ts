@@ -1,0 +1,34 @@
+// app/api/generate/route.ts
+// Step 1: Generate search queries from user description
+// Fast — completes in ~3-5 seconds
+
+import { NextRequest, NextResponse } from "next/server";
+import { generateQueries, type PipelineInput } from "@/lib/pipeline";
+
+export const maxDuration = 30;
+
+export async function POST(req: NextRequest) {
+  const body = await req.json();
+  const input: PipelineInput = {
+    description: body.description || "",
+    sector: body.sector || "",
+    geography: body.geography || "",
+    language: body.language || "en",
+  };
+
+  if (!input.description) {
+    return NextResponse.json({ error: "Description is required" }, { status: 400 });
+  }
+
+  const anthropicKey = process.env.ANTHROPIC_API_KEY;
+  if (!anthropicKey) {
+    return NextResponse.json({ error: "ANTHROPIC_API_KEY not configured" }, { status: 500 });
+  }
+
+  try {
+    const queries = await generateQueries(input, anthropicKey);
+    return NextResponse.json({ queries });
+  } catch (e: any) {
+    return NextResponse.json({ error: e.message || "Query generation failed" }, { status: 500 });
+  }
+}
