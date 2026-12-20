@@ -1,7 +1,0 @@
-{
-  "functions": {
-    "app/api/run/route.ts": {
-      "maxDuration": 300
-    }
-  }
-}

@@ -13,6 +13,24 @@ You describe a problem space. The app:
 
 **Cost per run: ~$1-2. Time: ~5-15 minutes.**
 
+## Unofficial
+
+This is an independent personal project. It is not made, endorsed or supported by Anthropic, Serper or Google, and it is not affiliated with any of them. Names of companies and studies that appear in the app or its prompts are examples only.
+
+## What it sends where
+
+- **Your description** (and the optional sector, geography and language) goes to **Anthropic's API** to write search queries.
+- **Those queries** go to **Serper** (a Google search API) to find pages.
+- **The title, link and snippet of each page found** go back to **Anthropic's API** for screening.
+- Nothing is stored by this app: there is no database and no log of your inputs. The two providers keep data under their own terms.
+- The API keys stay on the server. The access code is sent from your browser in the `x-access-code` header.
+
+## How to remove it
+
+- **Stop a deployment:** in Vercel, open the project → Settings → General → Delete Project (or remove the `ANTHROPIC_API_KEY` and `SERPER_API_KEY` variables, after which every paid route stops working).
+- **Revoke the keys:** delete them at console.anthropic.com (API Keys) and serper.dev (API Key page).
+- **Local copy:** delete the folder; nothing is installed outside it.
+
 ## Architecture
 
 The pipeline is split into three API routes so each stays under Vercel's function timeout (works on Hobby plan):
