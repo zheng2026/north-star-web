@@ -27,6 +27,9 @@ export async function POST(req: NextRequest) {
   if (!input.description) {
     return NextResponse.json({ error: "Description is required" }, { status: 400 });
   }
+  if (String(input.description).length > 4000) {
+    return NextResponse.json({ error: "Description is too long (4,000 characters at most)" }, { status: 400 });
+  }
 
   const anthropicKey = process.env.ANTHROPIC_API_KEY;
   if (!anthropicKey) {

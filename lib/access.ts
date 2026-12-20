@@ -25,7 +25,7 @@ export function requireAccess(req: NextRequest): NextResponse | null {
   if (result === "ok") return null;
   if (result === "no-code-on-server") {
     return NextResponse.json(
-      { error: "This server has no access code set, so it accepts no requests." },
+      { error: "This server has no access code set (or one shorter than 12 characters), so it accepts no requests." },
       { status: 401 }
     );
   }

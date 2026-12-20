@@ -67,6 +67,13 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  if (String(description).length > 4000) {
+    return NextResponse.json(
+      { error: "Field 'tool' is too long (4,000 characters at most)" },
+      { status: 400 }
+    );
+  }
+
   const input: PipelineInput = {
     description,
     sector: body.sector || "",

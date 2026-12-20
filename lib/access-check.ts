@@ -6,6 +6,10 @@ import { createHash, timingSafeEqual } from "crypto";
 
 export type AccessResult = "ok" | "no-code-on-server" | "denied";
 
+// A short code can be guessed: nothing slows down repeated tries on
+// serverless hosting. A server code shorter than this counts as no code.
+export const MIN_CODE_LENGTH = 12;
+
 function digest(value: string): Buffer {
   return createHash("sha256").update(value, "utf8").digest();
 }
@@ -20,7 +24,7 @@ export function checkAccessCode(
   given: string | null | undefined
 ): AccessResult {
   const want = (expected ?? "").trim();
-  if (!want) return "no-code-on-server";
+  if (want.length < MIN_CODE_LENGTH) return "no-code-on-server";
   const got = (given ?? "").trim();
   // Hashing both sides gives equal-length buffers, so timingSafeEqual never
   // throws and the time taken does not depend on where the codes differ.

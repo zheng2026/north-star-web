@@ -63,14 +63,14 @@ git push -u origin main
 - Add **Environment Variables**:
   - `SERPER_API_KEY` — get at [serper.dev](https://serper.dev) (free: 2,500 searches)
   - `ANTHROPIC_API_KEY` — get at [console.anthropic.com](https://console.anthropic.com)
-  - `ACCESS_CODE` — a long random phrase of your choice (see "Access code" below)
+  - `ACCESS_CODE` — a long random phrase of your choice, at least 12 characters, plain keyboard characters only (see "Access code" below)
 - Click Deploy
 
 Works on Vercel Hobby (free) plan — no Pro required.
 
 ## Access code
 
-Every route that spends money (`/api/generate`, `/api/search`, `/api/screen`, `/api/v1/search`) refuses a request with 401 unless it carries the header `x-access-code` matching the server's `ACCESS_CODE` variable. If `ACCESS_CODE` is not set, those routes refuse everything. The page asks for the code once and keeps it for that browser tab.
+Every route that spends money (`/api/generate`, `/api/search`, `/api/screen`, `/api/v1/search`) refuses a request with 401 unless it carries the header `x-access-code` matching the server's `ACCESS_CODE` variable. If `ACCESS_CODE` is not set, or is shorter than 12 characters, those routes refuse everything. The page asks for the code once and keeps it for that browser tab.
 
 A memory-based rate limit does not hold on serverless functions (each request may run on a fresh instance with empty memory), so the access code is the guard. Give it only to people you are happy to pay for.
 

@@ -65,6 +65,11 @@ export default function Home() {
 
   const runPipeline = useCallback(async () => {
     if (!description.trim() || !accessCode.trim()) return;
+    if (/[^\x20-\x7E]/.test(accessCode)) {
+      setStage("error");
+      setMessage("The access code can hold only plain letters, digits, spaces and keyboard symbols.");
+      return;
+    }
     stoppedRef.current = false;
     setStage("generating");
     setMessage("Understanding what your tool solves...");

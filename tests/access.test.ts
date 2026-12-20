@@ -17,13 +17,19 @@ test("refuses everything when ACCESS_CODE is empty or blank", () => {
   }
 });
 
+test("refuses everything when ACCESS_CODE is shorter than 12 characters", () => {
+  assert.equal(checkAccessCode("short", "short"), "no-code-on-server");
+  assert.equal(checkAccessCode("elevenchars", "elevenchars"), "no-code-on-server");
+  assert.equal(checkAccessCode("twelve-chars", "twelve-chars"), "ok");
+});
+
 test("refuses a missing, empty, blank or wrong code", () => {
-  for (const given of [undefined, null, "", "   ", "wrong", "right-cod", "right-code-and-more", "RIGHT-CODE"]) {
-    assert.equal(checkAccessCode("right-code", given), "denied", String(given));
+  for (const given of [undefined, null, "", "   ", "wrong", "right-code-lon", "right-code-long-and-more", "RIGHT-CODE-LONG"]) {
+    assert.equal(checkAccessCode("right-code-long", given), "denied", String(given));
   }
 });
 
 test("lets the right code through, ignoring outer spaces", () => {
-  assert.equal(checkAccessCode("right-code", "right-code"), "ok");
-  assert.equal(checkAccessCode(" right-code ", "right-code "), "ok");
+  assert.equal(checkAccessCode("right-code-long", "right-code-long"), "ok");
+  assert.equal(checkAccessCode(" right-code-long ", "right-code-long "), "ok");
 });
