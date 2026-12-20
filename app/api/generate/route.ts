@@ -3,12 +3,20 @@
 // Fast — completes in ~3-5 seconds
 
 import { NextRequest, NextResponse } from "next/server";
+import { requireAccess } from "@/lib/access";
 import { generateQueries, type PipelineInput } from "@/lib/pipeline";
 
 export const maxDuration = 30;
 
 export async function POST(req: NextRequest) {
-  const body = await req.json();
+  const denied = requireAccess(req);
+  if (denied) return denied;
+  let body: any;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+  }
   const input: PipelineInput = {
     description: body.description || "",
     sector: body.sector || "",

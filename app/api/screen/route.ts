@@ -3,16 +3,28 @@
 // Processes up to 8 URLs per call (~15-25 seconds)
 
 import { NextRequest, NextResponse } from "next/server";
+import { requireAccess } from "@/lib/access";
 import { screenResult, type SearchResult, type Finding } from "@/lib/pipeline";
 
 export const maxDuration = 55; // just under hobby limit
 
 export async function POST(req: NextRequest) {
-  const body = await req.json();
-  const results: SearchResult[] = body.results || [];
+  const denied = requireAccess(req);
+  if (denied) return denied;
+  let body: any;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+  }
+  const results: SearchResult[] = Array.isArray(body.results) ? body.results : [];
 
   if (results.length === 0) {
     return NextResponse.json({ error: "No results to screen" }, { status: 400 });
+  }
+
+  if (results.length > 10) {
+    return NextResponse.json({ error: "At most 10 results per call" }, { status: 400 });
   }
 
   const anthropicKey = process.env.ANTHROPIC_API_KEY;

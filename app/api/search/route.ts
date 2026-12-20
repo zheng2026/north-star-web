@@ -3,16 +3,28 @@
 // Processes up to 20 queries per call (~10-15 seconds)
 
 import { NextRequest, NextResponse } from "next/server";
+import { requireAccess } from "@/lib/access";
 import { searchSerper, type SearchResult } from "@/lib/pipeline";
 
 export const maxDuration = 30;
 
 export async function POST(req: NextRequest) {
-  const body = await req.json();
-  const queries: string[] = body.queries || [];
+  const denied = requireAccess(req);
+  if (denied) return denied;
+  let body: any;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+  }
+  const queries: string[] = Array.isArray(body.queries) ? body.queries : [];
 
   if (queries.length === 0) {
     return NextResponse.json({ error: "No queries provided" }, { status: 400 });
+  }
+
+  if (queries.length > 20) {
+    return NextResponse.json({ error: "At most 20 queries per call" }, { status: 400 });
   }
 
   const serperKey = process.env.SERPER_API_KEY;

@@ -6,6 +6,7 @@
 // Usage:
 //   curl -X POST https://your-app.vercel.app/api/v1/search \
 //     -H "Content-Type: application/json" \
+//     -H "x-access-code: $ACCESS_CODE" \
 //     -d '{"tool": "we built an AI that validates payment data before processing"}'
 //
 // Optional fields:
@@ -13,7 +14,10 @@
 //   geography: "Spain" — narrow to a geography
 //   language: "en" | "es" | "both" — query language (default: "en")
 //   max_results: 60 — max URLs to screen (default: 60, max: 100)
-//   api_key: "your-key" — for future auth (not enforced yet)
+//
+// Every POST must carry the header "x-access-code" matching the server's
+// ACCESS_CODE variable; without it (or when ACCESS_CODE is unset) the
+// answer is 401 and nothing is spent.
 //
 // Returns:
 //   { 
@@ -22,6 +26,7 @@
 //   }
 
 import { NextRequest, NextResponse } from "next/server";
+import { requireAccess } from "@/lib/access";
 import {
   generateQueries,
   searchSerper,
@@ -34,6 +39,8 @@ import {
 export const maxDuration = 300; // Pro plan
 
 export async function POST(req: NextRequest) {
+  const denied = requireAccess(req);
+  if (denied) return denied;
   const startTime = Date.now();
 
   // Parse input
@@ -67,7 +74,9 @@ export async function POST(req: NextRequest) {
     language: body.language || "en",
   };
 
-  const maxScreening = Math.min(body.max_results || 60, 100);
+  const requested = Number(body.max_results);
+  const maxScreening =
+    Number.isFinite(requested) && requested >= 1 ? Math.min(Math.floor(requested), 100) : 60;
 
   const anthropicKey = process.env.ANTHROPIC_API_KEY;
   const serperKey = process.env.SERPER_API_KEY;
@@ -182,6 +191,7 @@ export async function GET() {
     version: "0.1.0",
     description: "Find organizations that have paid to quantify the pain your tool solves.",
     endpoint: "POST /api/v1/search",
+    auth: "header x-access-code (required; requests without it are refused)",
     required: {
       tool: "string — describe what your tool does",
     },

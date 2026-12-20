@@ -1,7 +1,7 @@
 "use client";
 
 import "./globals.css";
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 
 interface Finding {
   commissioner: string;
@@ -48,9 +48,23 @@ export default function Home() {
   const [expandedCard, setExpandedCard] = useState<number | null>(null);
   const [showStory, setShowStory] = useState(true);
   const stoppedRef = useRef(false);
+  const [accessCode, setAccessCode] = useState("");
+
+  // The access code is asked for once and kept for this browser tab only.
+  useEffect(() => {
+    try { const saved = sessionStorage.getItem("ns-access-code"); if (saved) setAccessCode(saved); } catch {}
+  }, []);
+  const saveAccessCode = (v: string) => {
+    setAccessCode(v);
+    try { if (v) sessionStorage.setItem("ns-access-code", v); else sessionStorage.removeItem("ns-access-code"); } catch {}
+  };
+  const apiHeaders = { "Content-Type": "application/json", "x-access-code": accessCode.trim() };
+  const checkAccess = (res: Response) => {
+    if (res.status === 401) { saveAccessCode(""); throw new Error("The access code is missing or wrong. Enter it above and try again."); }
+  };
 
   const runPipeline = useCallback(async () => {
-    if (!description.trim()) return;
+    if (!description.trim() || !accessCode.trim()) return;
     stoppedRef.current = false;
     setStage("generating");
     setMessage("Understanding what your tool solves...");
@@ -63,9 +77,10 @@ export default function Home() {
     try {
       const genRes = await fetch("/api/generate", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: apiHeaders,
         body: JSON.stringify({ description, sector, geography, language }),
       });
+      checkAccess(genRes);
       if (!genRes.ok) { const err = await genRes.json(); throw new Error(err.error || "Failed"); }
       const { queries } = await genRes.json();
       if (!queries || queries.length === 0) throw new Error("Couldn't map your tool to pain signals. Try describing the problem it solves, not just what it does.");
@@ -83,9 +98,10 @@ export default function Home() {
         setProgress(15 + Math.floor(((i + 1) / queryBatches.length) * 40));
         const searchRes = await fetch("/api/search", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: apiHeaders,
           body: JSON.stringify({ queries: queryBatches[i], existingUrls: allUrls }),
         });
+        checkAccess(searchRes);
         if (searchRes.ok) {
           const { results, newUrls } = await searchRes.json();
           allResults.push(...results);
@@ -117,9 +133,10 @@ export default function Home() {
         setProgress(55 + Math.floor(((i + 1) / screenBatches.length) * 40));
         const screenRes = await fetch("/api/screen", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: apiHeaders,
           body: JSON.stringify({ results: screenBatches[i] }),
         });
+        checkAccess(screenRes);
         if (screenRes.ok) {
           const { findings: bf } = await screenRes.json();
           allFindings.push(...bf);
@@ -142,7 +159,7 @@ export default function Home() {
       setStage("error");
       setMessage(e.message || "Something went wrong");
     }
-  }, [description, sector, geography, language]);
+  }, [description, sector, geography, language, accessCode]);
 
   const stopPipeline = () => { stoppedRef.current = true; setStage("complete"); setMessage("Stopped — " + findings.length + " signals found so far"); };
   const running = stage === "generating" || stage === "searching" || stage === "screening";
@@ -207,6 +224,10 @@ export default function Home() {
         </section>}
 
         <section style={st.inputSection}><div style={st.inputCard}>
+          <div style={st.accessRow}>
+            <label style={st.smallLabel} htmlFor="access-code">Access code</label>
+            <input id="access-code" type="password" autoComplete="off" style={st.input} value={accessCode} onChange={e => saveAccessCode(e.target.value)} placeholder="Needed to run a search" disabled={running} />
+          </div>
           <label style={st.label}>What does your tool do?</label>
           <textarea style={st.textarea} value={description} onChange={e => setDescription(e.target.value)} placeholder={'Describe what you built — what problem does it solve? What manual process does it replace? What does it make faster, cheaper, or more accurate?'} rows={3} disabled={running} />
           <div style={st.optionRow}>
@@ -215,7 +236,7 @@ export default function Home() {
             <div style={st.optionGroup}><label style={st.smallLabel}>Language</label><select style={st.select} value={language} onChange={e => setLanguage(e.target.value)} disabled={running}><option value="en">English</option><option value="es">Spanish</option><option value="both">Both</option></select></div>
           </div>
           <div style={st.buttonRow}>
-            {!running ? <button style={{...st.button, opacity: description.trim() ? 1 : 0.4, cursor: description.trim() ? "pointer" : "default"}} onClick={runPipeline} disabled={!description.trim()}>★ Find Who Needs This</button>
+            {!running ? <button style={{...st.button, opacity: description.trim() && accessCode.trim() ? 1 : 0.4, cursor: description.trim() && accessCode.trim() ? "pointer" : "default"}} onClick={runPipeline} disabled={!description.trim() || !accessCode.trim()}>★ Find Who Needs This</button>
             : <button style={st.stopButton} onClick={stopPipeline}>■ Stop</button>}
             <span style={st.costNote}>Takes 3–10 minutes</span>
           </div>
@@ -311,6 +332,7 @@ const st: Record<string, React.CSSProperties> = {
   thesisText: { fontSize: "0.95rem", color: "#a1a1aa", lineHeight: 1.7, marginBottom: "0.75rem" },
   thesisAccent: { fontSize: "1rem", color: "#f59e0b", fontWeight: 600, lineHeight: 1.5, margin: 0 },
   inputSection: { marginBottom: "2rem", paddingTop: "0.5rem" },
+  accessRow: { marginBottom: "1.25rem", maxWidth: "280px" },
   inputCard: { background: "#111113", border: "1px solid #1c1c1f", borderRadius: "12px", padding: "1.5rem" },
   label: { display: "block", fontSize: "1rem", fontWeight: 600, marginBottom: "0.75rem" },
   textarea: { width: "100%", background: "#09090b", border: "1px solid #27272a", borderRadius: "8px", padding: "0.875rem 1rem", color: "#fafafa", fontFamily: "'DM Sans', system-ui, sans-serif", fontSize: "0.95rem", lineHeight: 1.5, resize: "vertical" as const, outline: "none" },
