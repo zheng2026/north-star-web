@@ -11,34 +11,23 @@
 // request can land on a fresh instance with empty memory. The access code is
 // the guard.
 
-import { createHash, timingSafeEqual } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
+import { checkAccessCode } from "./access-check";
 
 export const ACCESS_HEADER = "x-access-code";
-
-function digest(value: string): Buffer {
-  return createHash("sha256").update(value, "utf8").digest();
-}
 
 /**
  * Returns null when the request may go on, or a 401 response to return
  * as-is. Call it first, before reading the body or any API key.
  */
 export function requireAccess(req: NextRequest): NextResponse | null {
-  const expected = (process.env.ACCESS_CODE ?? "").trim();
-  if (!expected) {
+  const result = checkAccessCode(process.env.ACCESS_CODE, req.headers.get(ACCESS_HEADER));
+  if (result === "ok") return null;
+  if (result === "no-code-on-server") {
     return NextResponse.json(
       { error: "This server has no access code set, so it accepts no requests." },
       { status: 401 }
     );
   }
-
-  const given = (req.headers.get(ACCESS_HEADER) ?? "").trim();
-  // Hashing both sides gives equal-length buffers, so timingSafeEqual
-  // never throws and the time taken does not depend on where they differ.
-  const ok = given.length > 0 && timingSafeEqual(digest(given), digest(expected));
-  if (!ok) {
-    return NextResponse.json({ error: "Access code missing or wrong." }, { status: 401 });
-  }
-  return null;
+  return NextResponse.json({ error: "Access code missing or wrong." }, { status: 401 });
 }
